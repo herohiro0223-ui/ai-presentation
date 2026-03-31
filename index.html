@@ -1,0 +1,1252 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AIとの協働 - 人間にしかできないこと</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400;500;700;900&display=swap');
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+:root {
+  /* 3-Color System: Navy + Gold + White (75:20:5) */
+  --navy: #1a5fb4;
+  --navy-dark: #0e3d75;
+  --navy-light: #e8f0fa;
+  --navy-subtle: #f3f7fc;
+  --gold: #c99a2e;
+  --gold-light: #f5ecd4;
+  --gold-dark: #9a7520;
+  --text: #2c2c2e;
+  --text-sub: #5c5c60;
+  --text-light: #8a8a90;
+  --bg: #ffffff;
+  --bg-warm: #fafafa;
+  --border: #e4e4e8;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg);
+  font-family: 'Noto Sans JP', sans-serif;
+  color: var(--text);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ===== Slide System ===== */
+.presentation { width: 100%; height: 100%; position: relative; }
+
+.slide {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  padding: 60px 80px;
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.6s ease, transform 0.6s ease;
+  transform: translateY(16px);
+  background: var(--bg);
+  overflow: hidden;
+}
+
+.slide.active {
+  opacity: 1;
+  visibility: visible;
+  transform: translateY(0);
+}
+
+.slide.exiting {
+  opacity: 0;
+  transform: translateY(-16px);
+}
+
+/* ===== Slide Decorations ===== */
+.slide-accent-top {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 4px;
+  background: var(--navy);
+}
+
+.slide-accent-corner {
+  position: absolute;
+  top: 0; right: 0;
+  width: 200px;
+  height: 200px;
+  background: var(--navy-subtle);
+  clip-path: polygon(100% 0, 0 0, 100% 100%);
+  opacity: 0.6;
+}
+
+.slide-number {
+  position: absolute;
+  top: 28px;
+  right: 36px;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--text-light);
+  letter-spacing: 1.5px;
+  z-index: 10;
+}
+
+/* ===== Typography ===== */
+.slide-content {
+  position: relative;
+  z-index: 1;
+  max-width: 1060px;
+  width: 100%;
+  text-align: center;
+}
+
+h1 {
+  font-size: 2.6rem;
+  font-weight: 900;
+  line-height: 1.4;
+  color: var(--text);
+  margin-bottom: 20px;
+}
+
+h2 {
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--text);
+  margin-bottom: 18px;
+}
+
+h3 {
+  font-size: 1.3rem;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--text-sub);
+  margin-bottom: 14px;
+}
+
+p {
+  font-size: 1.05rem;
+  line-height: 1.8;
+  color: var(--text-sub);
+  font-weight: 400;
+}
+
+.color-navy { color: var(--navy); }
+.color-gold { color: var(--gold); }
+.color-dark { color: var(--text); }
+
+.section-label {
+  display: inline-block;
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--navy);
+  background: var(--navy-light);
+  padding: 6px 16px;
+  border-radius: 4px;
+  margin-bottom: 20px;
+}
+
+.underline-gold {
+  text-decoration: underline;
+  text-decoration-color: var(--gold);
+  text-underline-offset: 6px;
+  text-decoration-thickness: 3px;
+}
+
+/* ===== Title Slide ===== */
+.title-slide {
+  background: var(--bg);
+  position: relative;
+}
+
+.title-slide::before {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 6px;
+  background: linear-gradient(90deg, var(--navy), var(--navy-dark));
+}
+
+.title-slide .title-decoration {
+  position: absolute;
+  top: 0; left: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.title-slide .title-decoration::before {
+  content: '';
+  position: absolute;
+  top: -30%; right: -10%;
+  width: 500px;
+  height: 500px;
+  border: 60px solid var(--navy-light);
+  border-radius: 50%;
+  opacity: 0.4;
+}
+
+.title-slide .title-decoration::after {
+  content: '';
+  position: absolute;
+  bottom: -20%; left: -5%;
+  width: 350px;
+  height: 350px;
+  border: 40px solid var(--gold-light);
+  border-radius: 50%;
+  opacity: 0.3;
+}
+
+.title-slide h1 {
+  font-size: 3rem;
+  margin-bottom: 24px;
+}
+
+.title-divider {
+  width: 60px;
+  height: 4px;
+  background: var(--gold);
+  margin: 24px auto;
+}
+
+.title-slide .subtitle {
+  font-size: 1.2rem;
+  color: var(--text-sub);
+  font-weight: 400;
+  line-height: 1.8;
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+/* ===== Quote Box ===== */
+.quote-box {
+  background: var(--navy-subtle);
+  border-left: 4px solid var(--navy);
+  padding: 28px 36px;
+  border-radius: 0 8px 8px 0;
+  text-align: left;
+  margin: 28px auto;
+  max-width: 760px;
+}
+
+.quote-box p {
+  font-size: 1.1rem;
+  line-height: 1.9;
+  color: var(--text);
+  font-weight: 400;
+}
+
+.quote-box-gold {
+  background: var(--gold-light);
+  border-left-color: var(--gold);
+}
+
+/* ===== Cards ===== */
+.cards-row {
+  display: flex;
+  gap: 20px;
+  margin-top: 32px;
+  justify-content: center;
+}
+
+.card {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 32px 24px;
+  flex: 1;
+  max-width: 300px;
+  text-align: center;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+.card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 8px 24px rgba(26,95,180,0.08);
+}
+
+.card-icon {
+  width: 52px;
+  height: 52px;
+  border-radius: 12px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.5rem;
+  margin: 0 auto 16px;
+  background: var(--navy-light);
+  color: var(--navy);
+}
+
+.card-icon.gold-icon {
+  background: var(--gold-light);
+  color: var(--gold-dark);
+}
+
+.card h3 {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 10px;
+}
+
+.card p {
+  font-size: 0.9rem;
+  line-height: 1.7;
+}
+
+.card-highlight {
+  border-color: var(--navy);
+  border-width: 2px;
+}
+
+/* ===== Comparison Layout ===== */
+.comparison {
+  display: flex;
+  gap: 32px;
+  margin-top: 32px;
+  align-items: stretch;
+}
+
+.comparison-side {
+  flex: 1;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 32px 28px;
+  text-align: left;
+}
+
+.comparison-side.ai-side {
+  border-color: var(--navy);
+  border-width: 2px;
+  background: var(--navy-subtle);
+}
+
+.comparison-side.human-side {
+  border-color: var(--gold);
+  border-width: 2px;
+  background: rgba(201,154,46,0.04);
+}
+
+.comparison-side h3 {
+  font-size: 1.15rem;
+  font-weight: 700;
+  margin-bottom: 18px;
+  color: var(--text);
+}
+
+.comparison-side ul {
+  list-style: none;
+  padding: 0;
+}
+
+.comparison-side ul li {
+  font-size: 1rem;
+  line-height: 1.6;
+  color: var(--text-sub);
+  padding: 7px 0;
+  padding-left: 22px;
+  position: relative;
+}
+
+.comparison-side ul li::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 15px;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+}
+
+.ai-side ul li::before { background: var(--navy); }
+.human-side ul li::before { background: var(--gold); }
+
+/* ===== Flow Diagram ===== */
+.flow {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  margin: 36px 0 16px;
+}
+
+.flow-step {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 20px 24px;
+  text-align: center;
+  min-width: 160px;
+}
+
+.flow-step.step-ai {
+  border-color: var(--navy);
+  border-width: 2px;
+  background: var(--navy-subtle);
+}
+
+.flow-step .step-num {
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: var(--text-light);
+  margin-bottom: 6px;
+}
+
+.flow-step .step-title {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.flow-step .step-desc {
+  font-size: 0.8rem;
+  color: var(--text-sub);
+  margin-top: 4px;
+}
+
+.flow-arrow {
+  font-size: 1.4rem;
+  color: var(--navy);
+  padding: 0 10px;
+  font-weight: 700;
+}
+
+/* ===== Vertical List ===== */
+.v-list {
+  text-align: left;
+  max-width: 680px;
+  margin: 28px auto 0;
+}
+
+.v-list-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 18px;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.v-list-item:last-child { border-bottom: none; }
+
+.v-list-num {
+  font-size: 1.4rem;
+  font-weight: 900;
+  min-width: 36px;
+  text-align: center;
+  color: var(--navy);
+}
+
+.v-list-text h3 {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 4px;
+}
+
+.v-list-text p {
+  font-size: 0.92rem;
+  line-height: 1.65;
+}
+
+/* ===== Equation ===== */
+.equation {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  margin: 40px 0 24px;
+}
+
+.eq-box {
+  background: var(--navy-subtle);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 24px 28px;
+  text-align: center;
+}
+
+.eq-box .eq-label {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text);
+}
+
+.eq-box .eq-sub {
+  font-size: 0.78rem;
+  color: var(--text-sub);
+  margin-top: 4px;
+}
+
+.eq-op {
+  font-size: 2rem;
+  font-weight: 300;
+  color: var(--text-light);
+}
+
+.eq-result {
+  background: var(--navy);
+  border-radius: 10px;
+  padding: 24px 32px;
+  text-align: center;
+}
+
+.eq-result .eq-label {
+  font-size: 1.05rem;
+  font-weight: 900;
+  color: #fff;
+}
+
+/* ===== Example Grid ===== */
+.example-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 18px;
+  margin-top: 28px;
+  text-align: left;
+}
+
+.example-item {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 22px 24px;
+  border-top: 3px solid var(--navy);
+}
+
+.example-item.gold-top { border-top-color: var(--gold); }
+
+.example-item .ex-category {
+  font-size: 0.7rem;
+  letter-spacing: 2px;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+  font-weight: 700;
+  color: var(--navy);
+}
+
+.example-item.gold-top .ex-category { color: var(--gold-dark); }
+
+.example-item h3 {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 8px;
+}
+
+.example-item p { font-size: 0.85rem; line-height: 1.6; }
+
+.label-before {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--text-light);
+  background: var(--bg-warm);
+  border: 1px solid var(--border);
+  padding: 2px 8px;
+  border-radius: 3px;
+  margin-bottom: 4px;
+}
+
+.label-after {
+  display: inline-block;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--navy);
+  background: var(--navy-light);
+  padding: 2px 8px;
+  border-radius: 3px;
+  margin-top: 8px;
+  margin-bottom: 4px;
+}
+
+/* ===== Browser Mockup ===== */
+.showcase-row {
+  display: flex;
+  gap: 24px;
+  margin-top: 28px;
+  justify-content: center;
+  align-items: flex-start;
+}
+
+.browser-mockup {
+  border-radius: 10px;
+  overflow: hidden;
+  border: 1px solid var(--border);
+  box-shadow: 0 4px 20px rgba(0,0,0,0.06);
+  flex: 1;
+  max-width: 340px;
+}
+
+.browser-bar {
+  background: #f0f0f3;
+  padding: 8px 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid var(--border);
+}
+
+.browser-dots {
+  display: flex;
+  gap: 5px;
+}
+
+.browser-dots span {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #d1d1d6;
+}
+
+.browser-url {
+  flex: 1;
+  background: #fff;
+  border-radius: 4px;
+  padding: 3px 8px;
+  font-size: 0.6rem;
+  color: var(--text-light);
+  border: 1px solid #e0e0e4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.browser-body {
+  width: 100%;
+  height: 200px;
+  position: relative;
+  background: #fff;
+}
+
+.browser-body iframe {
+  width: 200%;
+  height: 200%;
+  border: none;
+  transform: scale(0.5);
+  transform-origin: top left;
+  pointer-events: none;
+}
+
+.browser-label {
+  text-align: center;
+  margin-top: 10px;
+}
+
+.browser-label h3 {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text);
+  margin-bottom: 2px;
+}
+
+.browser-label p {
+  font-size: 0.75rem;
+  color: var(--text-sub);
+}
+
+/* ===== Big Statement ===== */
+.big-statement { text-align: center; }
+
+.big-statement h1 {
+  font-size: 2.5rem;
+  line-height: 1.45;
+}
+
+.big-statement p {
+  font-size: 1.1rem;
+  max-width: 640px;
+  margin: 20px auto 0;
+}
+
+/* ===== CTA ===== */
+.cta-section { text-align: center; }
+
+.cta-section h1 {
+  font-size: 2.4rem;
+  margin-bottom: 16px;
+}
+
+/* ===== Progress Bar ===== */
+.progress-bar {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  height: 4px;
+  background: var(--navy);
+  transition: width 0.5s ease;
+  z-index: 100;
+}
+
+/* ===== Navigation ===== */
+.nav-hint {
+  position: fixed;
+  bottom: 18px;
+  right: 36px;
+  font-size: 0.78rem;
+  color: var(--text-light);
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.nav-btn {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  color: var(--text-sub);
+  padding: 6px 14px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 0.8rem;
+  font-family: inherit;
+  transition: background 0.2s, border-color 0.2s;
+}
+
+.nav-btn:hover {
+  background: var(--navy-subtle);
+  border-color: var(--navy);
+  color: var(--navy);
+}
+
+/* ===== Animations ===== */
+@keyframes fadeInUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.slide.active .animate-in {
+  animation: fadeInUp 0.5s ease forwards;
+}
+
+.slide.active .delay-1 { animation-delay: 0.12s; opacity: 0; }
+.slide.active .delay-2 { animation-delay: 0.24s; opacity: 0; }
+.slide.active .delay-3 { animation-delay: 0.36s; opacity: 0; }
+.slide.active .delay-4 { animation-delay: 0.48s; opacity: 0; }
+
+/* ===== Responsive ===== */
+@media (max-width: 900px) {
+  .slide { padding: 40px 28px; }
+  h1 { font-size: 2rem; }
+  h2 { font-size: 1.6rem; }
+  .title-slide h1 { font-size: 2.2rem; }
+  .cards-row, .comparison, .equation, .showcase-row { flex-direction: column; align-items: center; }
+  .flow { flex-direction: column; }
+  .flow-arrow { transform: rotate(90deg); padding: 4px 0; }
+  .example-grid { grid-template-columns: 1fr; }
+  .browser-mockup { max-width: 100%; }
+}
+</style>
+</head>
+<body>
+
+<div class="presentation" id="presentation">
+
+  <!-- ==================== SLIDE 1: Title ==================== -->
+  <div class="slide title-slide active" data-slide="0">
+    <div class="title-decoration"></div>
+    <div class="slide-content">
+      <div class="section-label animate-in">AI × Human Collaboration</div>
+      <h1 class="animate-in delay-1">
+        AIは<span class="underline-gold">「抽象を具体にする」</span><br>最強のツールである
+      </h1>
+      <div class="title-divider animate-in delay-2"></div>
+      <p class="subtitle animate-in delay-3">
+        そして、人間にしかできない力がある。<br>
+        その組み合わせが、仕事の未来をつくる。
+      </p>
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE 2: 問い ==================== -->
+  <div class="slide" data-slide="1">
+    <div class="slide-accent-top"></div>
+    <div class="slide-accent-corner"></div>
+    <div class="slide-number">02 / 13</div>
+    <div class="slide-content big-statement">
+      <div class="section-label animate-in">Question</div>
+      <h1 class="animate-in delay-1">
+        AIが進化すると、<br>
+        <span class="color-navy">人間の仕事は<br>なくなるのか？</span>
+      </h1>
+      <p class="animate-in delay-2" style="margin-top: 28px; font-size: 1.2rem;">
+        答えは <strong class="color-dark" style="font-size: 1.6rem;">No</strong> 。<br>
+        むしろ、人間の価値はより際立つ。
+      </p>
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE 3: AIの本質 ==================== -->
+  <div class="slide" data-slide="2">
+    <div class="slide-accent-top"></div>
+    <div class="slide-accent-corner"></div>
+    <div class="slide-number">03 / 13</div>
+    <div class="slide-content">
+      <div class="section-label animate-in">What AI Does</div>
+      <h2 class="animate-in delay-1">AIの本質は<br><span class="color-navy">「抽象 → 具体」の変換エンジン</span></h2>
+
+      <div class="cards-row animate-in delay-2">
+        <div class="card">
+          <div class="card-icon">💭</div>
+          <h3>抽象（Input）</h3>
+          <p>「こんなWebサイトが欲しい」<br>「こういう企画書を作りたい」<br>「この課題を解決したい」</p>
+        </div>
+        <div class="card card-highlight">
+          <div class="card-icon">⚡</div>
+          <h3 class="color-navy">AI処理</h3>
+          <p>言語理解・パターン認識<br>知識の統合・構造化<br>コード生成・文章作成</p>
+        </div>
+        <div class="card">
+          <div class="card-icon gold-icon">🎯</div>
+          <h3>具体（Output）</h3>
+          <p>動くWebサイト<br>整理された企画書<br>実行可能なアクションプラン</p>
+        </div>
+      </div>
+
+      <p class="animate-in delay-3" style="margin-top: 24px; font-size: 1rem;">
+        つまりAIは<strong class="color-dark">「頭の中のイメージを形にする速度」</strong>を劇的に上げてくれる
+      </p>
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE 4: 人間にしかできないこと ==================== -->
+  <div class="slide" data-slide="3">
+    <div class="slide-accent-top"></div>
+    <div class="slide-accent-corner"></div>
+    <div class="slide-number">04 / 13</div>
+    <div class="slide-content">
+      <div class="section-label animate-in">What Only Humans Can Do</div>
+      <h2 class="animate-in delay-1">しかし、AIには<br><span class="color-navy">「0 → 1」が生み出せない</span></h2>
+
+      <div class="comparison animate-in delay-2">
+        <div class="comparison-side ai-side">
+          <h3><span class="color-navy">AI</span>が得意なこと</h3>
+          <ul>
+            <li>既存パターンの組み合わせ</li>
+            <li>大量データの高速処理</li>
+            <li>定型的な作業の自動化</li>
+            <li>1 → 100 のスケール</li>
+          </ul>
+        </div>
+        <div class="comparison-side human-side">
+          <h3><span class="color-gold">人間</span>にしかできないこと</h3>
+          <ul>
+            <li>「そもそも何をすべきか」の気づき</li>
+            <li>文脈を超えた直感・違和感</li>
+            <li>価値観に基づく意思決定</li>
+            <li>0 → 1 の発想と判断</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE 5: 0→1 の具体例 ==================== -->
+  <div class="slide" data-slide="4">
+    <div class="slide-accent-top"></div>
+    <div class="slide-accent-corner"></div>
+    <div class="slide-number">05 / 13</div>
+    <div class="slide-content">
+      <div class="section-label animate-in">0 → 1 の力とは</div>
+      <h2 class="animate-in delay-1">人間だけが持つ<span class="underline-gold">「気づき」の力</span></h2>
+
+      <div class="v-list animate-in delay-2">
+        <div class="v-list-item">
+          <div class="v-list-num">01</div>
+          <div class="v-list-text">
+            <h3>課題の発見</h3>
+            <p>「これ、不便だな」「もっとこうできないか」<br>日常の中で感じる違和感こそが、すべての出発点</p>
+          </div>
+        </div>
+        <div class="v-list-item">
+          <div class="v-list-num">02</div>
+          <div class="v-list-text">
+            <h3>意思決定</h3>
+            <p>「やる・やらない」「AかBか」<br>正解がない中で判断を下す勇気と責任</p>
+          </div>
+        </div>
+        <div class="v-list-item">
+          <div class="v-list-num">03</div>
+          <div class="v-list-text">
+            <h3>感性と共感</h3>
+            <p>「相手が本当に求めているもの」を感じ取り、<br>言語化されていないニーズに応える力</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE 6: アンテナの話 ==================== -->
+  <div class="slide" data-slide="5">
+    <div class="slide-accent-top"></div>
+    <div class="slide-accent-corner"></div>
+    <div class="slide-number">06 / 13</div>
+    <div class="slide-content big-statement">
+      <div class="section-label animate-in" style="background: var(--gold-light); color: var(--gold-dark);">The Antenna</div>
+      <h1 class="animate-in delay-1">
+        <span class="underline-gold">アンテナを張る人</span>が<br>
+        AIを最も活かせる
+      </h1>
+
+      <div class="quote-box-gold quote-box animate-in delay-2">
+        <p>
+          AIは「問い」に対して答えを返すツール。<br>
+          <strong class="color-gold">良い問いを立てられる人</strong>＝
+          日常にアンテナを張り、<br>
+          課題や可能性に<strong class="color-gold">気づける人</strong>が、
+          最も大きな成果を出す。
+        </p>
+      </div>
+
+      <p class="animate-in delay-3" style="font-size: 1.05rem; margin-top: 16px;">
+        技術力ではなく<strong class="color-dark">「気づき力」</strong>が、AI時代の最大の武器になる
+      </p>
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE 7: 専門家 × AI ==================== -->
+  <div class="slide" data-slide="6">
+    <div class="slide-accent-top"></div>
+    <div class="slide-accent-corner"></div>
+    <div class="slide-number">07 / 13</div>
+    <div class="slide-content">
+      <div class="section-label animate-in">Expert × AI</div>
+      <h2 class="animate-in delay-1">専門家がAIに<span class="color-navy">スキルを学習させる</span>と<br>何が起きるか</h2>
+
+      <div class="equation animate-in delay-2">
+        <div class="eq-box">
+          <div class="eq-label">専門家の知見</div>
+          <div class="eq-sub">経験・ノウハウ・判断基準</div>
+        </div>
+        <div class="eq-op">+</div>
+        <div class="eq-box">
+          <div class="eq-label">AIの処理能力</div>
+          <div class="eq-sub">速度・正確性・スケール</div>
+        </div>
+        <div class="eq-op">=</div>
+        <div class="eq-result">
+          <div class="eq-label">一人では到達できない<br>成果物の品質</div>
+        </div>
+      </div>
+
+      <p class="animate-in delay-3" style="font-size: 1rem; margin-top: 12px;">
+        AIは<strong class="color-dark">誰が使っても同じ</strong>ではない。<br>
+        <strong class="color-navy">あなたの専門性</strong>が、AIの出力の質を決める。
+      </p>
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE 8: 実際の活用例 (1) ==================== -->
+  <div class="slide" data-slide="7">
+    <div class="slide-accent-top"></div>
+    <div class="slide-accent-corner"></div>
+    <div class="slide-number">08 / 13</div>
+    <div class="slide-content">
+      <div class="section-label animate-in">Real Examples ①</div>
+      <h2 class="animate-in delay-1">実際にAIで<span class="color-navy">解決した課題</span></h2>
+
+      <div class="example-grid animate-in delay-2">
+        <div class="example-item">
+          <div class="ex-category">LP制作</div>
+          <h3>費用と時間のハードルを突破</h3>
+          <div class="label-before">Before</div>
+          <p>外注すると1本 30〜50万円。修正のたびに業者依頼で時間もかかる。ギックリ腰の季節など短期の訴求は費用対効果が合わず断念していた。</p>
+          <div class="label-after">After</div>
+          <p>AIと協働で自作。修正も即座に対応可能に。季節に合わせた訴求ページをタイムリーに展開できる体制に変わった。</p>
+        </div>
+        <div class="example-item gold-top">
+          <div class="ex-category">進行マニュアル</div>
+          <h3>属人化した業務を簡便に</h3>
+          <div class="label-before">Before</div>
+          <p>経営塾の進行担当として毎回原稿を作成。塾生のフォローに手間がかかり、準備の負担が大きかった。</p>
+          <div class="label-after">After</div>
+          <p>AIで進行ノウハウを構造化し、簡便なマニュアルに。準備の負担が激減し、本来のフォロー業務に集中できるように。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE 9: 実際の活用例 (2) ==================== -->
+  <div class="slide" data-slide="8">
+    <div class="slide-accent-top"></div>
+    <div class="slide-accent-corner"></div>
+    <div class="slide-number">09 / 13</div>
+    <div class="slide-content">
+      <div class="section-label animate-in">Real Examples ②</div>
+      <h2 class="animate-in delay-1">さらに<span class="color-navy">踏み込んだ活用</span></h2>
+
+      <div class="example-grid animate-in delay-2">
+        <div class="example-item">
+          <div class="ex-category">採用面接</div>
+          <h3>採用管理の煩雑さを一元化</h3>
+          <div class="label-before">Before</div>
+          <p>スプレッドシートでの管理は煩雑。一次面談→一次面接→最終面接の中で、Zoom面談の発行・管理に手間がかかっていた。評価も自分一人の目だけだった。</p>
+          <div class="label-after">After</div>
+          <p>一次面談をページ上で一括管理、Zoom発行もその場で完結。さらにZoom録画をAIに読み込ませ、俯瞰した視点での評価も取得。人間＋AIの複眼で採用精度を向上。</p>
+        </div>
+        <div class="example-item gold-top">
+          <div class="ex-category">議事録</div>
+          <h3>複数ツールの行き来から一元管理へ</h3>
+          <div class="label-before">Before</div>
+          <p>文字起こしはClova、整形はChatGPT、PDF化は別ツール…と複数サービスを跨ぐ必要があった。各ツールに限界があった。</p>
+          <div class="label-after">After</div>
+          <p>Claude Codeで文字起こしから見やすい議事録の作成まで一括完結。<strong class="color-dark">「相談相手」ではなく「技術者・部下」</strong>として実作業をこなしてくれる。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE 10: プロジェクト実例 ==================== -->
+  <div class="slide" data-slide="9">
+    <div class="slide-accent-top"></div>
+    <div class="slide-accent-corner"></div>
+    <div class="slide-number">10 / 13</div>
+    <div class="slide-content">
+      <div class="section-label animate-in" style="background: var(--gold-light); color: var(--gold-dark);">実際の成果物</div>
+      <h2 class="animate-in delay-1">すべて<span class="underline-gold">AIとの協働</span>で作ったもの</h2>
+
+      <div class="showcase-row animate-in delay-2">
+        <div>
+          <div class="browser-mockup">
+            <div class="browser-bar">
+              <div class="browser-dots"><span></span><span></span><span></span></div>
+              <div class="browser-url">h2assist-entry.surge.sh</div>
+            </div>
+            <div class="browser-body">
+              <iframe src="https://h2assist-entry.surge.sh/" loading="lazy" sandbox="allow-scripts allow-same-origin"></iframe>
+            </div>
+          </div>
+          <div class="browser-label">
+            <h3>採用管理システム</h3>
+            <p>応募〜面接〜評価を一元管理</p>
+          </div>
+        </div>
+        <div>
+          <div class="browser-mockup">
+            <div class="browser-bar">
+              <div class="browser-dots"><span></span><span></span><span></span></div>
+              <div class="browser-url">aisatsu-jisshu.surge.sh</div>
+            </div>
+            <div class="browser-body">
+              <iframe src="https://aisatsu-jisshu.surge.sh/" loading="lazy" sandbox="allow-scripts allow-same-origin"></iframe>
+            </div>
+          </div>
+          <div class="browser-label">
+            <h3>挨拶実習サイト</h3>
+            <p>研修用の実践コンテンツ</p>
+          </div>
+        </div>
+        <div>
+          <div class="browser-mockup">
+            <div class="browser-bar">
+              <div class="browser-dots"><span></span><span></span><span></span></div>
+              <div class="browser-url">rinri-keiei-2026.surge.sh</div>
+            </div>
+            <div class="browser-body">
+              <iframe src="https://rinri-keiei-2026.surge.sh/" loading="lazy" sandbox="allow-scripts allow-same-origin"></iframe>
+            </div>
+          </div>
+          <div class="browser-label">
+            <h3>経営講演会サイト</h3>
+            <p>申込〜管理を完備</p>
+          </div>
+        </div>
+      </div>
+
+      <p class="animate-in delay-3" style="margin-top: 16px; font-size: 0.95rem;">
+        ChatGPTは<strong class="color-dark">「相談相手」</strong>。
+        Claude Codeは<strong class="color-navy">「技術者・部下」</strong>として実作業をしてくれる。<br>
+        <span style="color: var(--text-light);">この違いが、アウトプットの質を根本から変える。</span>
+      </p>
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE 11: ワークフロー ==================== -->
+  <div class="slide" data-slide="10">
+    <div class="slide-accent-top"></div>
+    <div class="slide-accent-corner"></div>
+    <div class="slide-number">11 / 13</div>
+    <div class="slide-content">
+      <div class="section-label animate-in">Workflow</div>
+      <h2 class="animate-in delay-1">AI活用の<span class="color-navy">ワークフロー</span></h2>
+
+      <div class="flow animate-in delay-2">
+        <div class="flow-step">
+          <div class="step-num">STEP 1</div>
+          <div class="step-title">気づく</div>
+          <div class="step-desc">課題・可能性を発見</div>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step">
+          <div class="step-num">STEP 2</div>
+          <div class="step-title">決める</div>
+          <div class="step-desc">方向性・ゴールを設定</div>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step step-ai">
+          <div class="step-num" style="color: var(--navy);">STEP 3</div>
+          <div class="step-title color-navy">AIで形にする</div>
+          <div class="step-desc">抽象を具体に変換</div>
+        </div>
+        <div class="flow-arrow">→</div>
+        <div class="flow-step">
+          <div class="step-num">STEP 4</div>
+          <div class="step-title">判断する</div>
+          <div class="step-desc">品質を評価・調整</div>
+        </div>
+      </div>
+
+      <p class="animate-in delay-3" style="font-size: 1rem; margin-top: 24px;">
+        STEP 1・2・4 は<strong class="color-gold">人間</strong>の役割。<br>
+        AIが担うのはSTEP 3。<strong class="color-dark">人間が主役</strong>の構造は変わらない。
+      </p>
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE 12: まとめ ==================== -->
+  <div class="slide" data-slide="11">
+    <div class="slide-accent-top"></div>
+    <div class="slide-accent-corner"></div>
+    <div class="slide-number">12 / 13</div>
+    <div class="slide-content">
+      <div class="section-label animate-in">Summary</div>
+      <h2 class="animate-in delay-1">3つの<span class="color-navy">キーメッセージ</span></h2>
+
+      <div class="cards-row animate-in delay-2">
+        <div class="card card-highlight">
+          <div class="card-icon">🔧</div>
+          <h3>AIは最強のツール</h3>
+          <p>「抽象を具体にする」変換エンジン。<br>使いこなすほど、あなたの力が倍増する。</p>
+        </div>
+        <div class="card" style="border-color: var(--gold); border-width: 2px;">
+          <div class="card-icon gold-icon">🧠</div>
+          <h3>0→1は人間だけ</h3>
+          <p>気づき、判断、共感。<br>AIに代替されない<br>永続的な価値。</p>
+        </div>
+        <div class="card">
+          <div class="card-icon">📡</div>
+          <h3>アンテナを張れ</h3>
+          <p>専門性 × 好奇心 × AI。<br>この掛け算が、一人では<br>不可能だった成果を生む。</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SLIDE 13: クロージング ==================== -->
+  <div class="slide" data-slide="12">
+    <div class="slide-accent-top" style="height: 6px;"></div>
+    <div class="slide-number">13 / 13</div>
+    <div class="slide-content cta-section">
+      <div class="section-label animate-in" style="background: var(--gold-light); color: var(--gold-dark);">Let's Start</div>
+      <h1 class="animate-in delay-1">
+        AIを恐れるのではなく、<br>
+        <span class="underline-gold">味方につけよう</span>
+      </h1>
+      <p class="animate-in delay-2" style="font-size: 1.15rem; max-width: 580px; margin: 16px auto 0;">
+        あなたの「気づき」と「専門性」は、<br>
+        AIによって何倍にも増幅される。
+      </p>
+      <div class="title-divider animate-in delay-3"></div>
+      <p class="animate-in delay-4" style="font-size: 1.35rem; font-weight: 700; color: var(--text); margin-top: 8px;">
+        まずは<span class="color-navy">「こんなこと、できないかな？」</span><br>
+        と思うことから始めよう。
+      </p>
+    </div>
+  </div>
+
+</div>
+
+<!-- Progress Bar -->
+<div class="progress-bar" id="progressBar"></div>
+
+<!-- Navigation -->
+<div class="nav-hint">
+  <span>← → キーで操作</span>
+  <button class="nav-btn" onclick="prevSlide()">← 前</button>
+  <button class="nav-btn" onclick="nextSlide()">次 →</button>
+</div>
+
+<script>
+const slides = document.querySelectorAll('.slide');
+const progressBar = document.getElementById('progressBar');
+let currentSlide = 0;
+let isAnimating = false;
+
+function updateProgress() {
+  const progress = ((currentSlide + 1) / slides.length) * 100;
+  progressBar.style.width = progress + '%';
+}
+
+function goToSlide(index) {
+  if (isAnimating || index === currentSlide || index < 0 || index >= slides.length) return;
+  isAnimating = true;
+
+  const current = slides[currentSlide];
+  const next = slides[index];
+
+  const animElements = next.querySelectorAll('.animate-in');
+  animElements.forEach(el => {
+    el.style.animation = 'none';
+    el.offsetHeight;
+    el.style.animation = '';
+  });
+
+  current.classList.add('exiting');
+  current.classList.remove('active');
+  next.classList.add('active');
+
+  setTimeout(() => {
+    current.classList.remove('exiting');
+    isAnimating = false;
+  }, 600);
+
+  currentSlide = index;
+  updateProgress();
+}
+
+function nextSlide() { goToSlide(currentSlide + 1); }
+function prevSlide() { goToSlide(currentSlide - 1); }
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'ArrowRight' || e.key === ' ' || e.key === 'Enter') {
+    e.preventDefault();
+    nextSlide();
+  } else if (e.key === 'ArrowLeft' || e.key === 'Backspace') {
+    e.preventDefault();
+    prevSlide();
+  }
+});
+
+document.addEventListener('click', (e) => {
+  if (e.target.closest('.nav-btn') || e.target.closest('a')) return;
+  const x = e.clientX;
+  const w = window.innerWidth;
+  if (x > w * 0.3) nextSlide();
+  else prevSlide();
+});
+
+let touchStartX = 0;
+document.addEventListener('touchstart', (e) => { touchStartX = e.touches[0].clientX; });
+document.addEventListener('touchend', (e) => {
+  const diff = touchStartX - e.changedTouches[0].clientX;
+  if (Math.abs(diff) > 50) {
+    if (diff > 0) nextSlide();
+    else prevSlide();
+  }
+});
+
+updateProgress();
+</script>
+
+</body>
+</html>
